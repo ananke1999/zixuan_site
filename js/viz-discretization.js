@@ -178,7 +178,7 @@
       g2.stroke();
     }
     // zero reference
-    g2.strokeStyle = 'rgba(28,27,25,.35)'; g2.lineWidth = 1; g2.setLineDash([2, 3]);
+    g2.strokeStyle = 'rgba(34,27,20,.35)'; g2.lineWidth = 1; g2.setLineDash([2, 3]);
     g2.beginPath(); g2.moveTo(F.px(0), box.y); g2.lineTo(F.px(0), box.y + box.h); g2.stroke();
     g2.setLineDash([]);
 

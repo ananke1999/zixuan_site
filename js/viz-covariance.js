@@ -165,17 +165,17 @@
     if (!(mx > 0)) mx = 1;
     for (i = 0; i < K; i++) for (j = 0; j < K; j++) {
       var v = (R.Hat[i][j] - R.Target[i][j]) / mx, a = Math.min(1, Math.abs(v));
-      g.fillStyle = v >= 0 ? 'rgba(36,80,110,' + (0.08 + 0.92 * a) + ')'
-                           : 'rgba(184,100,42,' + (0.08 + 0.92 * a) + ')';
+      g.fillStyle = v >= 0 ? 'rgba(122,36,48,' + (0.08 + 0.92 * a) + ')'
+                           : 'rgba(156,111,31,' + (0.08 + 0.92 * a) + ')';
       g.fillRect(hx + j * cell, hy + i * cell, Math.ceil(cell), Math.ceil(cell));
     }
     g.strokeStyle = C.rule2; g.lineWidth = 1;
     g.strokeRect(hx + .5, hy + .5, hmW, hmW);
     g.fillStyle = C.ink3; g.font = '10px ' + V.FONT;
     g.fillText(K + ' strata', hx, hy + hmW + 13);
-    g.fillStyle = 'rgba(36,80,110,.85)'; g.fillRect(hx + 46, hy + hmW + 8.5, 8, 8);
+    g.fillStyle = 'rgba(122,36,48,.85)'; g.fillRect(hx + 46, hy + hmW + 8.5, 8, 8);
     g.fillStyle = C.ink3; g.fillText('over', hx + 58, hy + hmW + 13);
-    g.fillStyle = 'rgba(184,100,42,.85)'; g.fillRect(hx + 84, hy + hmW + 8.5, 8, 8);
+    g.fillStyle = 'rgba(156,111,31,.85)'; g.fillRect(hx + 84, hy + hmW + 8.5, 8, 8);
     g.fillStyle = C.ink3; g.fillText('under', hx + 96, hy + hmW + 13);
     g.fillText('max |difference|: ' + mx.toFixed(4), hx, hy + hmW + 27);
 

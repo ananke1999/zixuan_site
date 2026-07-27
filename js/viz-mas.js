@@ -25,7 +25,7 @@
     { k: 'wss',  lab: 'Work saved',  hint: 'work saved over sampling at fixed recall' }
   ];
   var VARIANTS = [
-    { k: 'single', lab: 'single LLM',  col: '#b9b3a8', shape: 'circle' },
+    { k: 'single', lab: 'single LLM',  col: '#ab9c85', shape: 'circle' },
     { k: 'agA',    lab: 'agentic, non-consensus resolved automatically', col: C.warm, shape: 'square' },
     { k: 'agB',    lab: 'agentic, non-consensus resolved by human', col: C.accent, shape: 'triangle' }
   ];
@@ -147,10 +147,10 @@
     stages.forEach(function (s, k) {
       var row = Math.floor(k / cols), col = k % cols;
       var x = col * (cw + pad), y = fy + 16 + row * (ch + 10);
-      g.fillStyle = k === 3 ? 'rgba(36,80,110,.07)' : C.sunken;
-      V.roundRect(g, x, y, cw, ch, 7); g.fill();
-      g.strokeStyle = k === 3 ? 'rgba(36,80,110,.35)' : C.rule; g.lineWidth = 1;
-      V.roundRect(g, x + .5, y + .5, cw - 1, ch - 1, 7); g.stroke();
+      g.fillStyle = k === 3 ? 'rgba(122,36,48,.07)' : C.sunken;
+      V.roundRect(g, x, y, cw, ch, 3); g.fill();
+      g.strokeStyle = k === 3 ? 'rgba(122,36,48,.35)' : C.rule; g.lineWidth = 1;
+      V.roundRect(g, x + .5, y + .5, cw - 1, ch - 1, 3); g.stroke();
       g.fillStyle = k === 3 ? C.accent : C.ink;
       g.font = '600 19px ' + V.FONT;
       g.fillText(s.n.toLocaleString(), x + 11, y + 20);

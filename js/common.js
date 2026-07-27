@@ -7,10 +7,10 @@
 
   /* ---------------- palette ---------------- */
   var C = {
-    ink: '#1c1b19', ink2: '#46443f', ink3: '#7b776f',
-    rule: '#e3dfd8', rule2: '#cfc9bf', panel: '#ffffff', sunken: '#f3f1ed',
-    accent: '#24506e', warm: '#b8642a', green: '#4a7a5c', purple: '#8a5a8a',
-    series: ['#24506e', '#b8642a', '#4a7a5c', '#8a5a8a', '#7b776f']
+    ink: '#221b14', ink2: '#5a4f42', ink3: '#7d7160',
+    rule: '#e3d7c0', rule2: '#d0bfa0', panel: '#fbf8f1', sunken: '#f0e3cb',
+    accent: '#7a2430', warm: '#9c6f1f', green: '#2f6b63', purple: '#6b4a6e',
+    series: ['#7a2430', '#9c6f1f', '#2f6b63', '#6b4a6e', '#7d7160']
   };
 
   /* ---------------- RNG (seedable, mulberry32) ---------------- */
@@ -197,7 +197,7 @@
     g.restore();
   };
 
-  var FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  var FONT = '"Work Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
 
   function niceTicks(lo, hi, n) {
     if (!(hi > lo)) return [lo];

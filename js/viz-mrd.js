@@ -107,7 +107,7 @@
                                        : 'Trial-level surrogacy');
 
     // no-effect reference lines
-    g.strokeStyle = 'rgba(28,27,25,.22)'; g.lineWidth = 1; g.setLineDash([2, 3]);
+    g.strokeStyle = 'rgba(34,27,20,.22)'; g.lineWidth = 1; g.setLineDash([2, 3]);
     g.beginPath(); g.moveTo(F.px(0), box.y); g.lineTo(F.px(0), box.y + box.h); g.stroke();
     g.beginPath(); g.moveTo(box.x, F.py(0)); g.lineTo(box.x + box.w, F.py(0)); g.stroke();
     g.setLineDash([]);
@@ -118,7 +118,7 @@
       fit = V.wls(sel.map(function (t) { return t.lor; }),
                   sel.map(function (t) { return t.lhr; }),
                   sel.map(function (t) { return t.n; }));
-      g.strokeStyle = 'rgba(28,27,25,.6)'; g.lineWidth = 1.8;
+      g.strokeStyle = 'rgba(34,27,20,.6)'; g.lineWidth = 1.8;
       g.beginPath();
       g.moveTo(F.px(xlo), F.py(fit.b0 + fit.b1 * xlo));
       g.lineTo(F.px(xhi), F.py(fit.b0 + fit.b1 * xhi));
@@ -164,7 +164,7 @@
       R2[out].forEach(function (r, k) {
         var y = y0 + 15 + k * 14, hot = (r.pop === state.pop) || (state.pop === 'All' && r.pop === 'All');
         if (hot) {
-          g.fillStyle = 'rgba(36,80,110,.09)';
+          g.fillStyle = 'rgba(122,36,48,.09)';
           g.fillRect(cP - 4, y - 7, rightW + 4, 14);
         }
         g.font = (hot ? '600 ' : '') + '10.5px ' + V.FONT;

@@ -266,7 +266,7 @@
       g.fillStyle = C.ink2; g.fillText(label, x + 30, y + 3.5);
       return x + 30 + g.measureText(label).width + 20;
     }
-    var legendX = lineLegend(box.x, 'published curve', 'rgba(72,84,91,.26)', 6.5);
+    var legendX = lineLegend(box.x, 'published curve', 'rgba(90,79,66,.26)', 6.5);
     lineLegend(legendX, 'reconstructed curve', C.ink2, 1.35);
 
     function step(curve, col, dash, wid) {
@@ -280,8 +280,8 @@
       g.lineTo(F.px(TMAX), F.py(s));
       g.strokeStyle = col; g.lineWidth = wid; g.setLineDash(dash); g.stroke(); g.setLineDash([]);
     }
-    step(R.kc, 'rgba(184,100,42,.26)', [], 6.5);          // published, control arm
-    step(R.kt, 'rgba(36,80,110,.26)', [], 6.5);           // published, treatment arm
+    step(R.kc, 'rgba(156,111,31,.26)', [], 6.5);          // published, control arm
+    step(R.kt, 'rgba(122,36,48,.26)', [], 6.5);           // published, treatment arm
     step(R.pc.recKM, C.warm, [], 1.35);                   // reconstruction, traced on top
     step(R.pt.recKM, C.accent, [], 1.35);
     g.font = '10.5px ' + V.FONT; g.textAlign = 'left';
