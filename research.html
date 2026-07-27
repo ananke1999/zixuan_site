@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Research — Zixuan Zhao</title>
+    <meta name="description" content="Interactive research page: covariate-adaptive randomization, inference under adaptive designs, and AI methods for building and checking clinical evidence.">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="site-head">
+        <div class="wrap">
+            <a class="brand" href="index.html">Zixuan Zhao</a>
+            <nav class="nav">
+                <a href="index.html">Personal</a>
+                <a href="research.html" aria-current="page">Research</a>
+                <a href="talks.html">Talks &amp; service</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap">
+
+        <div class="page-head">
+            <p class="eyebrow">Research</p>
+            <h1>My research projects</h1>
+            <p class="lede">I mainly work on three questions.</p>
+            <ul class="lede-list">
+                <li>
+                    <span class="q">(Statistical theory) How should patients be assigned to treatment arms, and what does that cost the analysis?</span>
+                    <span class="q-refs"><a href="#paper-1">Paper 1</a><a href="#paper-3">Paper 3</a></span>
+                </li>
+                <li>
+                    <span class="q">(AI for vertical pharma industry) How far can AI be embedded to build and audit clinical evidence?</span>
+                    <span class="q-refs"><a href="#paper-4">Paper 4</a><a href="#paper-5">Paper 5</a></span>
+                </li>
+                <li>
+                    <span class="q">(Statistical application) Can synthetic patient-level data be generated from published reports?</span>
+                    <span class="q-refs"><a href="#paper-2">Paper 2</a></span>
+                </li>
+            </ul>
+            <!-- <div class="thread">
+                <h3>How they fit together</h3>
+                <p>
+                    Papers 1 and 3 are about inference when treatment assignment is adaptive: the assignments are no longer independent, and the standard analysis quietly stops being valid. Papers 2, 4 and 5 are about evidence that already exists but is locked up — in figures,
+                    in thousands of registry records, in trials nobody has pooled yet. Paper 2 is the hinge: the synthetic patient data it produces is what makes the patient-level analysis in paper 5 possible at all.
+                </p>
+            </div> -->
+        </div>
+
+        <!-- ============================== 1 ============================== -->
+        <section class="paper" id="paper-1">
+            <div class="viz" id="viz-disc">
+                <div class="viz-head">
+                    <h3>Discretize the covariate into strata, or balance directly?</h3>
+                    <p> Two baseline covariates, an unadjusted treatment-effect estimate, 1,000 simulated trials per design.</p>
+                </div>
+                <div class="viz-canvas-wrap"><canvas></canvas></div>
+                <div class="controls">
+                    <div class="ctl">
+                        <label for="d-truth">Outcome-covariate relationship</label>
+                        <div class="seg" id="d-truth">
+                            <button data-v="linear">straight line</button>
+                            <button data-v="step">step-wise</button>
+                            <button data-v="wiggly" aria-pressed="true">non-linear</button>
+                        </div>
+                    </div>
+                    <div class="ctl">
+                        <label for="d-K">Bins <span class="val" id="d-K-val"></span></label>
+                        <input type="range" id="d-K" min="2" max="10" step="1" value="4">
+                    </div>
+                    <div class="ctl">
+                        <label for="d-n">Patients <span class="val" id="d-n-val"></span></label>
+                        <input type="range" id="d-n" min="200" max="800" step="50" value="400">
+                    </div>
+                </div>
+            </div>
+
+            <div class="paper-body">
+                <p class="p-index"><span class="num">1</span> Covariate-adaptive randomization</p>
+                <h2 class="p-title">Discretization in covariate-adaptive randomization: gains and losses</h2>
+                <p class="p-authors"><span class="me">Zixuan Zhao</span>, Feifang Hu</p>
+                <p class="p-venue"><em>Major revision</em>, Journal of the American Statistical Association</p>
+                <p class="p-hook">
+                    Trials try to spread patient characteristics evenly across treatment arms. Age is continuous, but in practice trials discretize it into bins (e.g., 'smaller than 50', '50 to 65', 'larger than 65'). This paper asks what the discretization costs and what
+                    it buys. Discretization turns out to be the robust default. It protects when your assumption about how age affects the outcome is wrong. But if you genuinely know that relationship, say linear, balancing on the continuous age directly
+                    gives more precision from the same number of patients.
+                </p>
+                <p class="p-links">
+                    <a href="papers/discretization-car.pdf">PDF</a>
+                </p>
+                <details class="abstract">
+                    <summary>Full abstract</summary>
+                    <p>
+                        Covariate-adaptive randomization (CAR) is widely implemented in clinical trials to balance prognostic covariates across treatment arms. Continuous covariates are often discretized into strata in practice, yet its consequences are not clearly understood.
+                        This paper provides a comprehensive overview on the impact of discretization, on both the CAR design process and the inferential results thereafter. We establish the asymptotic properties of both imbalance measures and treatment
+                        effect estimators under discretized and non-discretized settings. Practical recommendations are given on when and how discretization should be employed. We show that discretization in design is generally recommended, as it enhances
+                        robustness against model misspecification. However, if the true model is known, the most efficient strategy is to balance covariates according to that model in the design. The theoretical results are corroborated by extensive simulation
+                        studies and an empirical application to a diabetes trial dataset. Together, the results clarify the gains and losses of discretization in CAR and pave the way for learning impact of discretization to other designs and beyond.
+                    </p>
+                </details>
+            </div>
+        </section>
+
+        <!-- ============================== 2 ============================== -->
+        <section class="paper" id="paper-2">
+            <div class="viz" id="viz-synth">
+                <div class="viz-head">
+                    <h3>Getting patient data back out of a picture</h3>
+                    <p>A trial is simulated, its survival curve is "published", and only that curve plus the numbers-at-risk table is handed to the reconstruction. Everything runs live.</p>
+                </div>
+                <div class="viz-canvas-wrap"><canvas></canvas></div>
+                <div class="controls">
+                    <div class="ctl">
+                        <label for="s-mode">How the curve is read</label>
+                        <div class="seg" id="s-mode">
+                            <button data-v="svg" aria-pressed="true">SVG based digitization</button>
+                            <button data-v="raster">IPDfromKM</button>
+                        </div>
+                    </div>
+                    <div class="ctl">
+                        <label for="s-px">Figure height <span class="val" id="s-px-val"></span></label>
+                        <input type="range" id="s-px" min="100" max="1600" step="20" value="420">
+                    </div>
+                    <div class="ctl">
+                        <label for="s-n"><span style="text-transform:none">n</span> per arm <span class="val" id="s-n-val"></span></label>
+                        <input type="range" id="s-n" min="60" max="400" step="20" value="220">
+                    </div>
+                    <div class="ctl">
+                        <label for="s-hr">True HR <span class="val" id="s-hr-val"></span></label>
+                        <input type="range" id="s-hr" min="25" max="100" step="5" value="55">
+                    </div>
+                    <div class="ctl">
+                        <label for="s-risk">Number of time grids in the at risk table <span class="val" id="s-risk-val"></span></label>
+                        <input type="range" id="s-risk" min="3" max="12" step="1" value="6">
+                    </div>
+                </div>
+            </div>
+
+            <div class="paper-body">
+                <p class="p-index"><span class="num">2</span> Synthetic patient data</p>
+                <h2 class="p-title">SynthIPD: training-free synthetic individual patient data generation</h2>
+                <p class="p-authors"><span class="me">Zixuan Zhao</span>*, Zexin Ren*, Guannan Zhai, Feifang Hu, Will Ma, En Xie, Qian Shi
+                    <span style="color:var(--ink-3)">— *equal contribution</span></p>
+                <p class="p-venue"><em>Major revision</em>, Journal of the American Statistical Association</p>
+                <p class="p-hook">
+                    Trial results are published as summary statistics, and usually no individual patient data is disclosed. SynthIPD reads the published survival curve, recovering each patient's event from the image, then fills in patient characteristics so the reconstructed
+                    dataset reproduces the trial's report faithfully. Existing generative modeling approaches need a large real dataset to learn from first, which is not always available. This one needs none.
+                </p>
+                <p class="p-links">
+                    <a href="https://arxiv.org/abs/2509.16466">arXiv:2509.16466</a>
+                    <a href="papers/synthipd.pdf">PDF</a>
+                </p>
+                <details class="abstract">
+                    <summary>Full abstract</summary>
+                    <p>
+                        Individual patient data (IPD) are essential for statistical analysis in clinical research, yet access is often limited due to privacy concerns, high data-sharing costs, and proprietary restrictions. Conventional approaches to synthetic data generation,
+                        such as generative adversarial networks (GANs), require a large piece of IPD as training set. We propose a training-free, three-step method to create synthetic IPD for survival data, requiring no IPD for training. In summary, it
+                        digitizes the reported Kaplan–Meier (KM) plots and generates covariates that match the reconstructed data. Compared with existing IPD reconstruction methods, our approach is the first to exploit Scalable Vector Graphics (SVG) for
+                        high-accuracy digitization, and the first to provide covariate information. We demonstrate the method's potential through two detailed case studies and complementary simulation studies.
+                    </p>
+                </details>
+            </div>
+        </section>
+
+        <!-- ============================== 3 ============================== -->
+        <section class="paper" id="paper-3">
+            <div class="viz" id="viz-cov">
+                <div class="viz-head">
+                    <h3>Bootstrap covariance estimation under minimization</h3>
+                    <p>The heat map shows the bootstrap estimate minus its target; the second panel shows test size at zero treatment effect and power otherwise.</p>
+                </div>
+                <div class="viz-canvas-wrap"><canvas></canvas></div>
+                <div class="controls">
+                    <div class="ctl">
+                        <label for="c-p">Covariates</label>
+                        <div class="seg" id="c-p"><button data-v="2" aria-pressed="true">2</button><button data-v="3">3</button></div>
+                    </div>
+                    <div class="ctl">
+                        <label for="c-L">Levels each</label>
+                        <div class="seg" id="c-L"><button data-v="2" aria-pressed="true">2</button><button data-v="3">3</button></div>
+                    </div>
+                    <div class="ctl">
+                        <label for="c-n">Patients <span class="val" id="c-n-val"></span></label>
+                        <input type="range" id="c-n" min="200" max="1200" step="100" value="600">
+                    </div>
+                    <div class="ctl">
+                        <label for="c-effect">Treatment effect <span class="val" id="c-effect-val"></span></label>
+                        <input type="range" id="c-effect" min="0" max="0.4" step="0.02" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="paper-body">
+                <p class="p-index"><span class="num">3</span> Covariate-adaptive randomization</p>
+                <h2 class="p-title">Consistent covariances estimation for stratum imbalances under minimization method for covariate-adaptive randomization</h2>
+                <p class="p-authors"><span class="me">Zixuan Zhao</span>, Yanglei Song, Wenyu Jiang, Dongsheng Tu</p>
+                <p class="p-venue"><em>Scandinavian Journal of Statistics</em>, 2024, 51(3), 861–890</p>
+                <p class="p-hook">
+                    Minimization is one of the most widely used ways to assign patients to arms, but it introduces conservative and sometimes inflated statistical tests afterwards. Repairing this needs a no-closed form quantity whose existence was proved only recently and
+                    which no one knew how to compute. We estimate it by bootstrap, prove the estimate is consistent, and show the corrected tests hit their nominal error rate.
+                </p>
+                <p class="p-links">
+                    <a href="https://doi.org/10.1111/sjos.12703">doi:10.1111/sjos.12703</a>
+                    <a href="https://onlinelibrary.wiley.com/doi/abs/10.1111/sjos.12703">Journal</a>
+                </p>
+                <details class="abstract">
+                    <summary>Full abstract</summary>
+                    <p>
+                        Pocock and Simon's minimization method is a popular approach for covariate-adaptive randomization in clinical trials. Valid statistical inference with data collected under the minimization method requires the knowledge of the limiting covariance matrix
+                        of within-stratum imbalances, whose existence is only recently established. In this work, we propose a bootstrap-based estimator for this limit and establish its consistency, in particular, by Le Cam's third lemma. As an application,
+                        we consider in simulation studies adjustments to existing robust tests for treatment effects with survival data by the proposed estimator. It shows that the adjusted tests achieve a size close to the nominal level, and unlike other
+                        designs, the robust tests without adjustment may have an asymptotic size inflation issue under the minimization method.
+                    </p>
+                </details>
+            </div>
+        </section>
+
+        <!-- ============================== 4 ============================== -->
+        <section class="paper" id="paper-4">
+            <div class="viz" id="viz-mas">
+                <div class="viz-head">
+                    <h3>What several disagreeing agents buy you</h3>
+                    <p>Results as reported in the paper: 30 Monte Carlo runs on the NSCLC (n=2236) benchmark and the reproduction of a published network meta-analysis. Hover any point.</p>
+                </div>
+                <div class="viz-canvas-wrap"><canvas></canvas></div>
+                <div class="controls">
+                    <div class="ctl">
+                        <label for="m-metric">Metric</label>
+                        <div class="seg" id="m-metric">
+                            <button data-v="sens" aria-pressed="true">Sensitivity</button>
+                            <button data-v="ppv">Precision</button>
+                            <button data-v="f1">F1</button>
+                            <button data-v="acc">Accuracy</button>
+                            <button data-v="spec">Specificity</button>
+                            <button data-v="wss">Work saved</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="paper-body">
+                <p class="p-index"><span class="num">4</span> AI in clinical trials: evidence synthesis</p>
+                <h2 class="p-title">Systematic literature reviews with two multi-agentic systems and human-in-the-loop</h2>
+                <p class="p-authors">Zexin Ren, <span class="me">Zixuan Zhao</span>, Qiyun Li, Yawen Wu, Lanjing Wang, Renjie Luo, Yi Xu, Qing Guo, Jin Shi, En Xie, Feifang Hu, Qian Shi</p>
+                <p class="p-venue"><em>Submitted</em> · arXiv preprint</p>
+                <p class="p-hook">
+                    To design a clinical trial, you have to establish a benchmark estimate for the current standard of care. Conventional meta-analyses require up to a year of heavy manual work. We built two systems of cooperating AI agents: one screens papers using several
+                    agents given deliberately different perspectives that cross-check each other over multiple rounds; the other extracts the numbers through a correction loop. Human stay in the loop by design. The accuracy metrics are evaluated for both
+                    systems. As a real application, we reproduced a published meta-analysis. The system recovered every trial the original authors found plus eligible ones they had missed.
+                </p>
+                <p class="p-links">
+                    <a href="https://arxiv.org/abs/2607.21920">arXiv:2607.21920</a>
+                    <a href="papers/multi-agentic-slr.pdf">PDF</a>
+                </p>
+                <details class="abstract">
+                    <summary>Full abstract</summary>
+                    <p>
+                        Systematic literature review of clinical trials drives regulatory decision-making, but conventional screening and extraction are time-consuming, labor-intensive, and vulnerable to study selection bias. We propose two fit-to-purpose multi-agentic systems
+                        (MAS) for systematic literature review, with human-in-the-loop. The screening MAS uses multiple LLM agents with heterogeneous personas and multi-round cross-review, and uniformly improves accuracy over a single-LLM baseline. The
+                        extraction MAS combines standardization, an iterative correction loop, and retrieval-based context control to ensure accuracy and scalability. Both MAS are specifically designed to support Human-In-The-Loop which is essential for
+                        clinical decisions. The novelty of the proposed approach lies in the system architecture rather than in any single foundation tools: the system can naturally benefit from future improvements in the underlying tools, for instance,
+                        stronger LLM agents, retrieval engines, image recognition methods, etc. As a real-world application, a published network meta-analysis is reproduced by the MAS. The result recovers all trials from the original study and identifies
+                        additional eligible trials missed by manual review, leading to updated clinical conclusions.
+                    </p>
+                </details>
+            </div>
+        </section>
+
+        <!-- ============================== 5 ============================== -->
+        <section class="paper" id="paper-5">
+            <div class="viz" id="viz-mrd">
+                <div class="viz-head">
+                    <h3>Does a fast endpoint predict a slow one?</h3>
+                    <p>The paper's own data. Each bubble is one two-arm comparison; hover for the trial. Reported R² values and the copula odds ratios are transcribed from the paper's tables.</p>
+                </div>
+                <div class="viz-canvas-wrap"><canvas></canvas></div>
+                <div class="legend">
+                    <span><i style="background:#24506e"></i>NDTE</span>
+                    <span><i style="background:#b8642a"></i>NDTI</span>
+                    <span><i style="background:#4a7a5c"></i>RRMM</span>
+                </div>
+                <div class="controls">
+                    <div class="ctl">
+                        <label for="r-pop">Disease population</label>
+                        <div class="seg" id="r-pop">
+                            <button data-v="All" aria-pressed="true">All</button>
+                            <button data-v="NDTE">Newly diagnosed, transplant eligible (NDTE)</button>
+                            <button data-v="NDTI">Newly diagnosed, transplant ineligible (NDTI)</button>
+                            <button data-v="RRMM">Relapsed/refractory (RRMM)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="paper-body">
+                <p class="p-index"><span class="num">5</span> AI in clinical trials: surrogate endpoints</p>
+                <h2 class="p-title">Leveraging AI to evaluate minimal residual disease endpoint surrogacy in multiple myeloma</h2>
+                <p class="p-authors">Zexin Ren, <span class="me">Zixuan Zhao</span>, Andrew J. Cowan, Will Ma, En Xie, Qian Shi</p>
+                <p class="p-venue"><em>Cancer Research Communications</em>, 2026, 6(5), 1206–1215</p>
+                <p class="p-hook">
+                    Learning whether a myeloma drug extends survival takes years. Regulators now accept a faster signal (minimal residual disease, MRD), but the evidence behind that substitution needs curation. We used an AI pipeline to find and extract those trials automatically,
+                    evaluated the trial-level associations, and used synthetic patient data to investigate individual-level associations.
+                </p>
+                <p class="p-links">
+                    <a href="https://doi.org/10.1158/2767-9764.CRC-25-0393">doi:10.1158/2767-9764.CRC-25-0393</a>
+                    <a href="https://aacrjournals.org/cancerrescommun/article/doi/10.1158/2767-9764.CRC-25-0393/784878/">Open access</a>
+                </p>
+                <details class="abstract">
+                    <summary>Full abstract</summary>
+                    <p>
+                        Minimal residual disease (MRD) has been endorsed by the FDA Oncology Drugs Advisory Committee as an endpoint for accelerated approval in multiple myeloma based on individual patient data collected from randomized trials. However, emerging data from recent
+                        trials were not included. A novel artificial intelligence (AI)–assisted framework is proposed, which automates information identification and extraction, providing up-to-date analyses that confirm moderate trial-level and strong
+                        individual patient–level associations between MRD rates at suspected complete response (MRD-CR) and survival endpoints in multiple myeloma. Specifically, this study utilized an AI-assisted framework that identifies relevant studies
+                        and filters critical information to analyze published data via 2 independent objectives. First, we examined the trial-level association using the coefficients of determination (R²) and its 95% confidence intervals (CI) based on
+                        published statistics of treatment effects on MRD and various endpoints. Next, we generated synthetic individual patient data with covariates through AI-curated tools to estimate the individual-level association. The AI tool searched
+                        for eligible randomized clinical trials (RCT). A total of 20 two-arm comparisons from 19 RCTs were analyzed. Trial-level analysis showed an R² of 0.71 (95% CI, 0.52–0.89) pooling disease subpopulations. Furthermore, AI techniques
+                        were applied to create synthetic individual data, combining information extracted from Kaplan–Meier curves and subgroup analyses from published literatures. Using generated synthetic data, we estimated the individual-level correlation
+                        between MRD-CR rates and progression-free survival outcomes with a bivariate copula model and calculated a global odds ratio of 7.28 (95% CI, 5.60–8.95).
+                    </p>
+                </details>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="site-foot">
+        <div class="wrap">
+            <span>Zixuan Zhao · Department of Statistics, George Washington University</span>
+            <span><a href="mailto:zixuan.zhao@gwmail.gwu.edu">zixuan.zhao@gwmail.gwu.edu</a></span>
+        </div>
+    </footer>
+
+    <script src="js/common.js"></script>
+    <script src="js/viz-discretization.js"></script>
+    <script src="js/viz-synthipd.js"></script>
+    <script src="js/viz-covariance.js"></script>
+    <script src="js/viz-mas.js"></script>
+    <script src="js/viz-mrd.js"></script>
+</body>
+
+</html>
