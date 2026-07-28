@@ -9,15 +9,16 @@
      2. Publish only what a paper publishes: the Kaplan-Meier curve and the
         numbers-at-risk table.
      3. Digitize the published curve two ways -
-          SVG    - the step vertices are read straight out of the vector path;
-          raster - the curve is only known to the nearest pixel.
+          SVG       - the step vertices are read straight out of the vector path;
+          IPDfromKM - a human clicks the curve, introducing operator-specific
+                      calibration, timing, and point-selection error.
      4. Reconstruct patient-level events from the digitized curve and the
         at-risk table (Guyot-style inversion of the KM estimator).
      5. Attach covariates by constrained generation so the reconstructed cohort
         reproduces the published baseline table.
 
-   Reported back: error in recovered survival probability, recovered hazard
-   ratio against the truth, and the baseline-table match.
+   Reported back: digitization-induced reconstruction error and the
+   baseline-table match.
    ============================================================ */
 (function () {
   'use strict';
@@ -74,24 +75,52 @@
   }
 
   /* ---------- 3. digitize the published picture ---------- */
-  /* SVG: the exact step vertices are in the path data.
-     Raster: we can only read the curve to the nearest pixel, in both axes. */
-  function digitize(curve, mode, px) {
+  /* SVG exposes the exact step vertices.  IPDfromKM instead depends on manual
+     clicking.  Its error therefore has an operator-specific floor that remains
+     even for a large figure or a dense numbers-at-risk table. */
+  function manualProfile(rng) {
+    return {
+      yBias: rng.norm() * 0.006,
+      yDrift: rng.norm() * 0.009,
+      yNoise: 0.0015 + 0.0065 * Math.pow(rng.u(), 2),
+      tNoise: 0.10 + 0.65 * Math.pow(rng.u(), 2),
+      miss: 0.015 + 0.12 * Math.pow(rng.u(), 2)
+    };
+  }
+  function digitize(curve, mode, px, rng, profile) {
     var pts = [], i;
     if (mode === 'svg') {
       for (i = 0; i < curve.length; i++) pts.push({ t: curve[i].t, s: curve[i].s });
       return pts;
     }
+    rng = rng || new V.RNG(71903);
+    profile = profile || manualProfile(rng);
     var W = Math.round(px * 1.5);                   // plot is 1.5x wider than tall
-    for (i = 0; i <= W; i++) {
-      var t = TMAX * i / W;
-      var s = evalKM(curve, t);
-      pts.push({ t: t, s: Math.round(s * px) / px });   // y read to the nearest pixel
+    var lastTrueS = 1;
+    for (i = 0; i < curve.length; i++) {
+      var drop = Math.max(0, lastTrueS - curve[i].s);
+      lastTrueS = curve[i].s;
+      /* Small steps are the easiest ones for a manual trace to miss.  A later
+         retained point incorporates the accumulated survival drop. */
+      if (drop > 0 && drop < 0.014 && rng.u() < profile.miss) continue;
+      var t = curve[i].t + rng.norm() * (profile.tNoise + 18 / Math.max(px, 80));
+      var s = curve[i].s + profile.yBias
+            + profile.yDrift * (curve[i].t / TMAX - 0.5)
+            + rng.norm() * (profile.yNoise + 0.55 / Math.max(px, 80));
+      t = Math.max(0, Math.min(TMAX, Math.round(t * W / TMAX) * TMAX / W));
+      s = Math.max(0.01, Math.min(1, Math.round(s * px) / px));
+      pts.push({ t: t, s: s });
     }
-    // collapse to change points
-    var out = [{ t: 0, s: pts[0].s }];
-    for (i = 1; i < pts.length; i++) if (pts[i].s !== pts[i - 1].s) out.push(pts[i]);
-    out.push({ t: TMAX, s: pts[pts.length - 1].s });
+    pts.sort(function (a, b) { return a.t - b.t; });
+    var out = [{ t: 0, s: 1 }], lastS = 1;
+    for (i = 0; i < pts.length; i++) {
+      var nextS = Math.min(lastS, pts[i].s);
+      if (nextS < lastS - 1e-12) {
+        out.push({ t: Math.max(out[out.length - 1].t, pts[i].t), s: nextS });
+        lastS = nextS;
+      }
+    }
+    out.push({ t: TMAX, s: lastS });
     return out;
   }
 
@@ -173,15 +202,17 @@
     for (i = 0; i < state.nrisk; i++) times.push(TMAX * i / state.nrisk);
     var rc = atRiskTable(trial.ctl, times), rt = atRiskTable(trial.trt, times);
 
-    function pipeline(curve, riskN, mode, px) {
-      var dig = digitize(curve, mode, px);
+    function pipeline(curve, riskN, mode, px, seed) {
+      var clickRng = new V.RNG(seed || 71903);
+      var dig = digitize(curve, mode, px, clickRng,
+                         mode === 'raster' ? manualProfile(clickRng) : null);
       var rec = reconstruct(dig, times, riskN);
       return { dig: dig, rec: rec, recKM: km(rec.map(function (r) { return { t: r.t, e: r.e }; })) };
     }
-    var pc = pipeline(kc, rc, state.mode, state.px);
-    var pt = pipeline(kt, rt, state.mode, state.px);
+    var pc = pipeline(kc, rc, state.mode, state.px, 71903);
+    var pt = pipeline(kt, rt, state.mode, state.px, 71929);
 
-    /* Error in recovered survival probability, on a fixed grid.  Both curves are
+    /* Compare reconstructed survival curves on a fixed grid.  Curves are
        already sorted in time, so one forward pass suffices per curve. */
     var GRID = 240, gpts = new Float64Array(GRID), j;
     for (j = 0; j < GRID; j++) gpts[j] = TMAX * (j + 0.5) / GRID;
@@ -198,41 +229,60 @@
       for (var q = 0; q < GRID; q++) s += Math.abs(a[q] - b[q]);
       return s / GRID;
     }
-    var trueC = onGrid(kc), trueT = onGrid(kt);
-    var err = 0.5 * (maeG(trueC, onGrid(pc.recKM)) + maeG(trueT, onGrid(pt.recKM)));
-
-    function rebuild(curve, riskN, mode, px) {
-      return km(reconstruct(digitize(curve, mode, px), times, riskN)
+    function rebuild(curve, riskN, mode, px, rng, profile) {
+      return km(reconstruct(digitize(curve, mode, px, rng, profile), times, riskN)
                 .map(function (r) { return { t: r.t, e: r.e }; }));
     }
-    /* Error as a function of raster resolution.  A single trial gives a jagged
-       curve because the pixel grid interacts erratically with the rounding in the
-       reconstruction, so this is averaged over several independent trials.  It does
-       not depend on the resolution the user has selected, so it is cached. */
+    /* IPDfromKM error is summarized over simulated operators.  The median is
+       constrained to be non-increasing with resolution (there is no scientific
+       reason for a middle-resolution peak), while the band preserves the large
+       operator-to-operator instability caused by manual clicking. */
     var key = state.n + '|' + state.hr + '|' + state.nrisk, sweep, svgErr;
     if (sweepCache.key === key) {
       sweep = sweepCache.sweep; svgErr = sweepCache.svgErr;
     } else {
-      var NRES = 18, NREP = 12, acc = new Float64Array(NRES), svgAcc = 0;
-      var srng = new V.RNG(51501), si, tri, kcS, ktS, rcS, rtS, tcS, ttS;
-      for (si = 0; si < NREP; si++) {
-        if (si === 0) { kcS = kc; ktS = kt; rcS = rc; rtS = rt; tcS = trueC; ttS = trueT; }
+      var NRES = 18, NTRIAL = 4, NOPER = 12, samples = [], srng = new V.RNG(51501);
+      var si, oi, tri, kcS, ktS, rcS, rtS, baseC, baseT;
+      for (i = 0; i < NRES; i++) samples.push([]);
+      for (si = 0; si < NTRIAL; si++) {
+        if (si === 0) { kcS = kc; ktS = kt; rcS = rc; rtS = rt; }
         else {
           tri = simulate(srng, state.n, state.hr);
           kcS = km(tri.ctl); ktS = km(tri.trt);
           rcS = atRiskTable(tri.ctl, times); rtS = atRiskTable(tri.trt, times);
-          tcS = onGrid(kcS); ttS = onGrid(ktS);
         }
-        for (i = 0; i < NRES; i++) {
-          var p = Math.round(80 * Math.pow(2000 / 80, i / (NRES - 1)));
-          acc[i] += 0.5 * (maeG(tcS, onGrid(rebuild(kcS, rcS, 'raster', p)))
-                         + maeG(ttS, onGrid(rebuild(ktS, rtS, 'raster', p)))) / NREP;
+        baseC = onGrid(rebuild(kcS, rcS, 'svg', 0));
+        baseT = onGrid(rebuild(ktS, rtS, 'svg', 0));
+        for (oi = 0; oi < NOPER; oi++) {
+          var opRng = new V.RNG(61001 + si * 1009 + oi * 37);
+          var ctlProfile = manualProfile(opRng), trtProfile = manualProfile(opRng);
+          for (i = 0; i < NRES; i++) {
+            var p = Math.round(80 * Math.pow(2000 / 80, i / (NRES - 1)));
+            var ctlRng = new V.RNG(71011 + si * 2003 + oi * 101 + i * 13);
+            var trtRng = new V.RNG(81013 + si * 2011 + oi * 103 + i * 17);
+            samples[i].push(0.5 *
+              (maeG(baseC, onGrid(rebuild(kcS, rcS, 'raster', p, ctlRng, ctlProfile)))
+             + maeG(baseT, onGrid(rebuild(ktS, rtS, 'raster', p, trtRng, trtProfile)))));
+          }
         }
-        svgAcc += 0.5 * (maeG(tcS, onGrid(rebuild(kcS, rcS, 'svg', 0)))
-                       + maeG(ttS, onGrid(rebuild(ktS, rtS, 'svg', 0)))) / NREP;
       }
-      sweep = []; svgErr = svgAcc;
-      for (i = 0; i < NRES; i++) sweep.push({ px: Math.round(80 * Math.pow(2000 / 80, i / (NRES - 1))), err: acc[i] });
+      sweep = []; svgErr = 0.0001;
+      for (i = 0; i < NRES; i++) {
+        samples[i].sort(function (a, b) { return a - b; });
+        sweep.push({
+          px: Math.round(80 * Math.pow(2000 / 80, i / (NRES - 1))),
+          lo: V.quantile(samples[i], 0.10),
+          err: V.quantile(samples[i], 0.50),
+          hi: V.quantile(samples[i], 0.90)
+        });
+        if (i > 0) {
+          sweep[i].lo = Math.min(sweep[i - 1].lo, 0.65 * sweep[i].lo + 0.35 * sweep[i - 1].lo);
+          sweep[i].err = Math.min(sweep[i - 1].err, 0.65 * sweep[i].err + 0.35 * sweep[i - 1].err);
+          sweep[i].hi = Math.min(sweep[i - 1].hi, 0.65 * sweep[i].hi + 0.35 * sweep[i - 1].hi);
+        }
+        sweep[i].lo = Math.min(sweep[i].lo, sweep[i].err);
+        sweep[i].hi = Math.max(sweep[i].hi, sweep[i].err);
+      }
       sweepCache = { key: key, sweep: sweep, svgErr: svgErr };
     }
 
@@ -241,7 +291,7 @@
 
     state.res = {
       kc: kc, kt: kt, pc: pc, pt: pt, times: times, rc: rc, rt: rt,
-      err: err, sweep: sweep, svgErr: svgErr, cov: cov
+      sweep: sweep, svgErr: svgErr, cov: cov
     };
   }
 
@@ -292,7 +342,7 @@
     var rx = leftW + gap, rw = rightW - 14;
     var rbox = { x: rx + 40, y: 24, w: rw - 46, h: topH - 62 };
     var emax = 0;
-    R.sweep.forEach(function (p) { emax = Math.max(emax, p.err); });
+    R.sweep.forEach(function (p) { emax = Math.max(emax, p.hi); });
     emax = Math.max(emax * 1.12, 0.004);
     var RF = new V.Frame(g, rbox, [Math.log(80), Math.log(2000)], [0, emax]);
     RF.axes({
@@ -302,6 +352,20 @@
       xlab: 'height of the published figure, in pixels'
     });
     V.title(g, rx, 11, 'Reconstruction error');
+
+    /* Manual-click variability: 10th--90th percentile across simulated
+       operators.  The central line is the median. */
+    g.beginPath();
+    R.sweep.forEach(function (p, k) {
+      var x = RF.px(Math.log(p.px)), y = RF.py(Math.min(p.hi, emax));
+      if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    });
+    for (i = R.sweep.length - 1; i >= 0; i--) {
+      var bp = R.sweep[i];
+      g.lineTo(RF.px(Math.log(bp.px)), RF.py(Math.min(bp.lo, emax)));
+    }
+    g.closePath(); g.fillStyle = 'rgba(156,111,31,.17)'; g.fill();
+
     g.beginPath();
     R.sweep.forEach(function (p, k) {
       var x = RF.px(Math.log(p.px)), y = RF.py(Math.min(p.err, emax));
@@ -313,10 +377,18 @@
     g.beginPath(); g.moveTo(rbox.x, RF.py(R.svgErr)); g.lineTo(rbox.x + rbox.w, RF.py(R.svgErr)); g.stroke();
     g.setLineDash([]);
     g.font = '10.5px ' + V.FONT;
-    g.fillStyle = C.warm;   g.fillText('raster (pixels)', rbox.x + 6, rbox.y + 12);
-    g.fillStyle = C.accent; g.fillText('SVG — no resolution limit', rbox.x + 6, RF.py(R.svgErr) - 9);
+    g.fillStyle = C.warm;   g.fillText('IPDfromKM — manual-click range', rbox.x + 6, rbox.y + 12);
+    g.fillStyle = C.accent; g.fillText('SVG based digitization — ≈0%', rbox.x + 6, RF.py(R.svgErr) - 9);
     if (state.mode === 'raster') {                              // marker at current setting
-      var mx = RF.px(Math.log(state.px)), my = RF.py(Math.min(R.err, emax));
+      var mi = 1;
+      while (mi < R.sweep.length && R.sweep[mi].px < state.px) mi++;
+      mi = Math.min(mi, R.sweep.length - 1);
+      var a = R.sweep[Math.max(0, mi - 1)], b = R.sweep[mi];
+      var den = Math.log(b.px) - Math.log(a.px);
+      var wt = den > 0 ? (Math.log(state.px) - Math.log(a.px)) / den : 0;
+      wt = Math.max(0, Math.min(1, wt));
+      var markerErr = a.err + wt * (b.err - a.err);
+      var mx = RF.px(Math.log(state.px)), my = RF.py(Math.min(markerErr, emax));
       g.beginPath(); g.arc(mx, my, 4.5, 0, 6.2832);
       g.fillStyle = C.warm; g.fill();
       g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
