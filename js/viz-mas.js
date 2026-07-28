@@ -30,15 +30,15 @@
     { k: 'agB',    lab: 'agentic, non-consensus resolved by human', col: C.accent, shape: 'triangle' }
   ];
   var MODELS = [
-    { k: 'DS',   lab: 'DS',
+    { k: 'DS',   lab: 'Deepseek v4 pro',
       single: { acc:.960, sens:.583, spec:1.000, ppv:.997, f1:.736, mcc:.746, wss:.528, hum:150.3, tok:4.1 },
       agA:    { acc:.975, sens:.790, spec:.995,  ppv:.941, f1:.859, mcc:.849, wss:.710, hum:12.67, tok:17.7 },
       agB:    { acc:.992, sens:.926, spec:.999,  ppv:.987, f1:.955, mcc:.951, wss:.837, hum:150,   tok:17.7 } },
-    { k: 'GemF', lab: 'GemF',
+    { k: 'GemF', lab: 'Gemini 3.5 flash',
       single: { acc:.969, sens:.991, spec:.967, ppv:.755, f1:.857, mcc:.850, wss:.866, hum:0,  tok:4.3 },
       agA:    { acc:.970, sens:.988, spec:.968, ppv:.762, f1:.861, mcc:.863, wss:.865, hum:0,  tok:22.8 },
       agB:    { acc:.973, sens:.995, spec:.971, ppv:.780, f1:.874, mcc:.867, wss:.874, hum:44, tok:22.8 } },
-    { k: 'Hope', lab: 'Hope',
+    { k: 'Hope', lab: 'HopeAI Gemma 4 (internally built)',
       single: { acc:.966, sens:.941, spec:.968, ppv:.755, f1:.839, mcc:.826, wss:.825, hum:0,  tok:3.8 },
       agA:    { acc:.967, sens:.941, spec:.974, ppv:.765, f1:.844, mcc:.831, wss:.824, hum:0,  tok:20.3 },
       agB:    { acc:.973, sens:.974, spec:.971, ppv:.796, f1:.869, mcc:.859, wss:.844, hum:25, tok:20.3 } }
@@ -83,7 +83,8 @@
     var m = state.metric, i;
 
     /* ===== top: dumbbell chart of Table 3 ===== */
-    var box = { x: 62, y: chartY, w: W - 128, h: chartH };   // right margin holds the delta labels
+    var labelW = narrow ? Math.min(142, W * 0.34) : Math.min(176, W * 0.30);
+    var box = { x: labelW + 10, y: chartY, w: W - labelW - 76, h: chartH }; // right margin holds deltas
     var F = new V.Frame(g, box, [0, 1], [0, 1]);
     F.axes({ yticks: [], xgrid: true, xfmt: function (v) { return v.toFixed(2); } });
     var met = METRICS.filter(function (x) { return x.k === m; })[0];
@@ -114,8 +115,15 @@
           met.lab + ': ' + mo[v.k][m].toFixed(3) + '<br>human reviews: ' + mo[v.k].hum +
           '<br>tokens: ' + mo[v.k].tok + 'm' });
       });
-      g.fillStyle = C.ink2; g.font = '600 11.5px ' + V.FONT; g.textAlign = 'right';
-      g.fillText(mo.lab, box.x - 10, yc);
+      g.fillStyle = C.ink2; g.font = '600 10.5px ' + V.FONT; g.textAlign = 'right';
+      var words = mo.lab.split(' '), lines = [''];
+      words.forEach(function (word) {
+        var test = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + word : word;
+        if (g.measureText(test).width <= labelW - 8 || lines.length === 2) lines[lines.length - 1] = test;
+        else lines.push(word);
+      });
+      var labelY = yc - (lines.length - 1) * 6;
+      lines.forEach(function (line, li) { g.fillText(line, box.x - 10, labelY + li * 12); });
       g.textAlign = 'left';
       var d = mo.agB[m] - mo.single[m];
       g.fillStyle = d > 0.001 ? C.green : C.ink3; g.font = '10.5px ' + V.FONT;
